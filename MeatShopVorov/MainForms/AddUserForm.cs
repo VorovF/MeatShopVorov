@@ -130,46 +130,43 @@ namespace MeatShopVorov
             // Валидация
             if (surname.Length == 0 || name.Length == 0 || patronymic.Length == 0)
             {
-                MessageBox.Show("Заполните фамилию, имя и отчество", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Заполните фамилию, имя и отчество", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (login.Length == 0)
             {
-                MessageBox.Show("Введите логин", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Введите логин", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (password.Length == 0)
             {
-                MessageBox.Show("Введите пароль", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Введите пароль", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (phone.Length != 18)
             {
-                MessageBox.Show("Введите полный телефон в формате +7 (999) 999-99-99",
-                    "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Введите полный телефон в формате +7 (999) 999-99-99", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (RolecomboBox.SelectedValue == null)
             {
-                MessageBox.Show("Выберите роль", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Выберите роль", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             int roleId = Convert.ToInt32(RolecomboBox.SelectedValue);
 
+            // ХЕШИРУЕМ ПАРОЛЬ
+            string hashedPassword = PasswordHelper.HashPassword(password);
+
             try
             {
                 using (var conn = Db.GetConnection())
                 {
-                    // Проверка уникальности логина и телефона
                     using (var check = new MySqlCommand(
                         @"SELECT
-                            (SELECT COUNT(*) FROM `User` WHERE UserLogin = @login AND UserID <> @id) AS LoginCnt,
-                            (SELECT COUNT(*) FROM `User` WHERE UserPhone = @phone AND UserID <> @id) AS PhoneCnt", conn))
+                    (SELECT COUNT(*) FROM `User` WHERE UserLogin = @login AND UserID <> @id) AS LoginCnt,
+                    (SELECT COUNT(*) FROM `User` WHERE UserPhone = @phone AND UserID <> @id) AS PhoneCnt", conn))
                     {
                         check.Parameters.AddWithValue("@login", login);
                         check.Parameters.AddWithValue("@phone", phone);
@@ -181,14 +178,12 @@ namespace MeatShopVorov
                             {
                                 if (Convert.ToInt32(rdr["LoginCnt"]) > 0)
                                 {
-                                    MessageBox.Show("Пользователь с таким логином уже существует",
-                                        "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                    MessageBox.Show("Пользователь с таким логином уже существует", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                                     return;
                                 }
                                 if (Convert.ToInt32(rdr["PhoneCnt"]) > 0)
                                 {
-                                    MessageBox.Show("Пользователь с таким телефоном уже существует",
-                                        "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                    MessageBox.Show("Пользователь с таким телефоном уже существует", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                                     return;
                                 }
                             }
@@ -199,45 +194,43 @@ namespace MeatShopVorov
                     {
                         using (var cmd = new MySqlCommand(
                             @"INSERT INTO `User`
-                              (UserSurname, UserName, UserPatronymic, UserLogin,
-                               UserPassword, UserPhone, UserRole)
-                              VALUES (@sur, @name, @patr, @login, @pwd, @phone, @role)", conn))
+                      (UserSurname, UserName, UserPatronymic, UserLogin,
+                       UserPassword, UserPhone, UserRole)
+                      VALUES (@sur, @name, @patr, @login, @pwd, @phone, @role)", conn))
                         {
                             cmd.Parameters.AddWithValue("@sur", surname);
                             cmd.Parameters.AddWithValue("@name", name);
                             cmd.Parameters.AddWithValue("@patr", patronymic);
                             cmd.Parameters.AddWithValue("@login", login);
-                            cmd.Parameters.AddWithValue("@pwd", password);
+                            cmd.Parameters.AddWithValue("@pwd", hashedPassword);
                             cmd.Parameters.AddWithValue("@phone", phone);
                             cmd.Parameters.AddWithValue("@role", roleId);
                             cmd.ExecuteNonQuery();
                         }
 
-                        MessageBox.Show("Пользователь добавлен", "Успех",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show("Пользователь добавлен", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     else
                     {
                         using (var cmd = new MySqlCommand(
                             @"UPDATE `User` SET
-                                UserSurname = @sur, UserName = @name, UserPatronymic = @patr,
-                                UserLogin = @login, UserPassword = @pwd, UserPhone = @phone,
-                                UserRole = @role
-                              WHERE UserID = @id", conn))
+                        UserSurname = @sur, UserName = @name, UserPatronymic = @patr,
+                        UserLogin = @login, UserPassword = @pwd, UserPhone = @phone,
+                        UserRole = @role
+                      WHERE UserID = @id", conn))
                         {
                             cmd.Parameters.AddWithValue("@sur", surname);
                             cmd.Parameters.AddWithValue("@name", name);
                             cmd.Parameters.AddWithValue("@patr", patronymic);
                             cmd.Parameters.AddWithValue("@login", login);
-                            cmd.Parameters.AddWithValue("@pwd", password);
+                            cmd.Parameters.AddWithValue("@pwd", hashedPassword);
                             cmd.Parameters.AddWithValue("@phone", phone);
                             cmd.Parameters.AddWithValue("@role", roleId);
                             cmd.Parameters.AddWithValue("@id", editUserId);
                             cmd.ExecuteNonQuery();
                         }
 
-                        MessageBox.Show("Данные пользователя обновлены", "Успех",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show("Данные пользователя обновлены", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         this.Close();
                         return;
                     }
@@ -245,14 +238,12 @@ namespace MeatShopVorov
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                MessageBox.Show("Пользователь с таким логином или телефоном уже существует",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Пользователь с таким логином или телефоном уже существует", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка сохранения: " + ex.Message,
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка сохранения: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
