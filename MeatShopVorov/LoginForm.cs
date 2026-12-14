@@ -256,7 +256,7 @@ namespace MeatShopVorov
 
         private void CapchaPictureBox_Click(object sender, EventArgs e)
         {
-            if (captchaVisible) NewCaptcha();
+            if (captchaVisible) NewCaptcha(); /task3
         }
 
         private void CapchaLabel_Click(object sender, EventArgs e) { }
