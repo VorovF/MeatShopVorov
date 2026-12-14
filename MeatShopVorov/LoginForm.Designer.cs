@@ -32,7 +32,6 @@ namespace MeatShopVorov
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(LoginForm));
             this.ExitButton = new System.Windows.Forms.Button();
             this.LogButton = new System.Windows.Forms.Button();
-            this.LogBox = new System.Windows.Forms.TextBox();
             this.PassBox = new System.Windows.Forms.TextBox();
             this.LogLabel = new System.Windows.Forms.Label();
             this.PasswdLabel = new System.Windows.Forms.Label();
@@ -40,6 +39,7 @@ namespace MeatShopVorov
             this.CapchaLabel = new System.Windows.Forms.Label();
             this.label1 = new System.Windows.Forms.Label();
             this.CapchaPictureBox = new System.Windows.Forms.PictureBox();
+            this.LoginComboBox = new System.Windows.Forms.ComboBox();
             ((System.ComponentModel.ISupportInitialize)(this.CapchaPictureBox)).BeginInit();
             this.SuspendLayout();
             // 
@@ -70,13 +70,6 @@ namespace MeatShopVorov
             this.LogButton.Text = "Войти";
             this.LogButton.UseVisualStyleBackColor = false;
             this.LogButton.Click += new System.EventHandler(this.LogButton_Click);
-            // 
-            // LogBox
-            // 
-            this.LogBox.Location = new System.Drawing.Point(12, 66);
-            this.LogBox.Name = "LogBox";
-            this.LogBox.Size = new System.Drawing.Size(271, 20);
-            this.LogBox.TabIndex = 3;
             // 
             // PassBox
             // 
@@ -146,12 +139,22 @@ namespace MeatShopVorov
             this.CapchaPictureBox.TabStop = false;
             this.CapchaPictureBox.Click += new System.EventHandler(this.CapchaPictureBox_Click);
             // 
+            // LoginComboBox
+            // 
+            this.LoginComboBox.FormattingEnabled = true;
+            this.LoginComboBox.Location = new System.Drawing.Point(12, 69);
+            this.LoginComboBox.Name = "LoginComboBox";
+            this.LoginComboBox.Size = new System.Drawing.Size(271, 21);
+            this.LoginComboBox.TabIndex = 11;
+            this.LoginComboBox.SelectedIndexChanged += new System.EventHandler(this.LoginComboBox_SelectedIndexChanged);
+            // 
             // LoginForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.Black;
             this.ClientSize = new System.Drawing.Size(295, 464);
+            this.Controls.Add(this.LoginComboBox);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.CapchaLabel);
             this.Controls.Add(this.CapchaPictureBox);
@@ -159,7 +162,6 @@ namespace MeatShopVorov
             this.Controls.Add(this.PasswdLabel);
             this.Controls.Add(this.LogLabel);
             this.Controls.Add(this.PassBox);
-            this.Controls.Add(this.LogBox);
             this.Controls.Add(this.LogButton);
             this.Controls.Add(this.ExitButton);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.Fixed3D;
@@ -179,7 +181,6 @@ namespace MeatShopVorov
 
         private System.Windows.Forms.Button ExitButton;
         private System.Windows.Forms.Button LogButton;
-        private System.Windows.Forms.TextBox LogBox;
         private System.Windows.Forms.TextBox PassBox;
         private System.Windows.Forms.Label LogLabel;
         private System.Windows.Forms.Label PasswdLabel;
@@ -187,6 +188,7 @@ namespace MeatShopVorov
         private System.Windows.Forms.PictureBox CapchaPictureBox;
         private System.Windows.Forms.Label CapchaLabel;
         private System.Windows.Forms.Label label1;
+        private System.Windows.Forms.ComboBox LoginComboBox;
     }
 }
 

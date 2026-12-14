@@ -16,7 +16,7 @@ namespace MeatShopVorov
         private Random rnd = new Random();
         private bool captchaVisible = false;
 
-        // Таймер блокировки
+        // Таймер блокировки после неверной капчи
         private Timer lockTimer;
         private int lockSecondsLeft = 0;
 
@@ -36,26 +36,61 @@ namespace MeatShopVorov
             lockTimer.Interval = 1000;
             lockTimer.Tick += LockTimer_Tick;
 
-            // Фильтрация ввода: только латиница, цифры, спецсимволы
-            LogBox.KeyPress += Input_KeyPress;
+            LoginComboBox.KeyPress += Input_KeyPress;
             PassBox.KeyPress += Input_KeyPress;
-            LogBox.TextChanged += Input_TextChanged;
             PassBox.TextChanged += Input_TextChanged;
+
+            LoadLogins();
         }
 
-        // ---------------- Фильтрация ввода ----------------
+        // ---------------- Загрузка логинов в выпадающий список ----------------
+
+        private void LoadLogins()
+        {
+            try
+            {
+                using (var conn = Db.GetConnection())
+                using (var cmd = new MySqlCommand("SELECT UserLogin FROM `User` ORDER BY UserLogin", conn))
+                using (var rdr = cmd.ExecuteReader())
+                {
+                    LoginComboBox.Items.Clear();
+                    while (rdr.Read())
+                    {
+                        LoginComboBox.Items.Add(rdr.GetString(0));
+                    }
+                }
+
+                if (!LoginComboBox.Items.Contains("Test"))
+                    LoginComboBox.Items.Add("Test");
+
+                LoginComboBox.Text = "";
+            }
+            catch
+            {
+            }
+        }
 
         private void Input_KeyPress(object sender, KeyPressEventArgs e)
         {
             if (char.IsControl(e.KeyChar)) return;
-
             if (e.KeyChar < 33 || e.KeyChar > 126)
                 e.Handled = true;
         }
 
         private void Input_TextChanged(object sender, EventArgs e)
         {
+            var tb = sender as TextBox;
+            if (tb == null) return;
 
+            string original = tb.Text;
+            string filtered = FilterInput(original);
+
+            if (original != filtered)
+            {
+                int pos = tb.SelectionStart;
+                tb.Text = filtered;
+                tb.SelectionStart = Math.Min(pos, filtered.Length);
+            }
         }
 
         private string FilterInput(string input)
@@ -96,7 +131,6 @@ namespace MeatShopVorov
             CapchaBox.Clear();
         }
 
-        // ---------------- Блокировка на 10 секунд ----------------
 
         private void LockInputs(int seconds)
         {
@@ -108,7 +142,7 @@ namespace MeatShopVorov
 
         private void SetControlsEnabled(bool enabled)
         {
-            LogBox.Enabled = enabled;
+            LoginComboBox.Enabled = enabled;
             PassBox.Enabled = enabled;
             CapchaBox.Enabled = enabled;
             CapchaPictureBox.Enabled = enabled;
@@ -123,7 +157,7 @@ namespace MeatShopVorov
                 lockTimer.Stop();
                 SetControlsEnabled(true);
                 LogButton.Text = "Войти";
-                LogBox.Focus();
+                LoginComboBox.Focus();
             }
             else
             {
@@ -140,6 +174,7 @@ namespace MeatShopVorov
 
         private void LogButton_Click(object sender, EventArgs e)
         {
+            // 1. Проверка капчи
             if (captchaVisible && CapchaBox.Text.Trim().ToUpper() != captcha)
             {
                 MessageBox.Show("Неверная капча", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -149,9 +184,10 @@ namespace MeatShopVorov
                 return;
             }
 
-            string login = LogBox.Text.Trim();
+            string login = LoginComboBox.Text.Trim();
             string password = PassBox.Text;
 
+            // 2. Тестовый пользователь
             if (login == "Test" && password == "Test")
             {
                 BaseConfig.Reset();
@@ -173,11 +209,11 @@ namespace MeatShopVorov
                 using (var conn = Db.GetConnection())
                 using (var cmd = new MySqlCommand(
                     @"SELECT u.UserID,
-                     CONCAT(u.UserSurname,' ',u.UserName,' ',u.UserPatronymic) AS FIO,
-                     u.UserRole, r.RoleName
-              FROM `User` u
-              JOIN `Role` r ON u.UserRole = r.RoleID
-              WHERE u.UserLogin = @login AND u.UserPassword = @pwd", conn))
+                             CONCAT(u.UserSurname,' ',u.UserName,' ',u.UserPatronymic) AS FIO,
+                             u.UserRole, r.RoleName
+                      FROM `User` u
+                      JOIN `Role` r ON u.UserRole = r.RoleID
+                      WHERE u.UserLogin = @login AND u.UserPassword = @pwd", conn))
                 {
                     cmd.Parameters.AddWithValue("@login", login);
                     cmd.Parameters.AddWithValue("@pwd", hashedPassword);
@@ -201,7 +237,6 @@ namespace MeatShopVorov
                 }
 
                 MessageBox.Show("Неверный логин или пароль", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-
                 if (!captchaVisible)
                     ShowCaptcha();
                 else
@@ -212,14 +247,15 @@ namespace MeatShopVorov
             }
             catch (MySqlException ex)
             {
-                MessageBox.Show("Не удалось подключиться к базе данных.\nПроверьте настройки подключения.",
-                    "Ошибка подключения", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                // 4. Ошибка подключения к БД
+                MessageBox.Show("Не удалось подключиться к БД.\nПроверьте настройки подключения.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
                 using (var reconForm = new ReconnForm())
                 {
                     if (reconForm.ShowDialog() == DialogResult.OK)
                     {
                         MessageBox.Show("Настройки сохранены. Попробуйте войти снова.", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        LoadLogins();
                     }
                 }
             }
@@ -232,12 +268,11 @@ namespace MeatShopVorov
         private void SetFlagsByRole(string roleName)
         {
             l = k = p = false;
-
             switch (roleName)
             {
-                case "Администратор": l = true; k = false; p = false; break;
+                case "Администратор": l = false; k = false; p = false; break;
                 case "Менеджер": l = false; k = true; p = false; break;
-                case "ТовароВед": l = false; k = false; p = true; break;
+                case "Товаровед": l = false; k = false; p = true; break;
                 case "Тест": l = false; k = false; p = false; break;
                 default: l = false; k = false; p = false; break;
             }
@@ -246,20 +281,30 @@ namespace MeatShopVorov
         private void OpenMain()
         {
             MainForm newForm = new MainForm();
+            this.Hide();
             newForm.ShowDialog();
+            LoginComboBox.Text = "";
+            PassBox.Clear();
+            CapchaBox.Clear();
+            captchaVisible = false;
+            CapchaLabel.Visible = false;
+            CapchaBox.Visible = false;
+            CapchaPictureBox.Visible = false;
+            this.Show();
         }
 
         private void ExitButton_Click(object sender, EventArgs e)
         {
-            this.Close();
+            Application.Exit();
         }
 
         private void CapchaPictureBox_Click(object sender, EventArgs e)
         {
-            if (captchaVisible) NewCaptcha(); //task3
+            if (captchaVisible) NewCaptcha();
         }
 
         private void CapchaLabel_Click(object sender, EventArgs e) { }
         private void CapchaBox_TextChanged(object sender, EventArgs e) { }
+        private void LoginComboBox_SelectedIndexChanged(object sender, EventArgs e) { }
     }
 }
