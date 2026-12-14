@@ -1,4 +1,5 @@
-﻿using System;
+﻿using MeatShopVorov.ListsForms;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -43,6 +44,12 @@ namespace MeatShopVorov
         {
             ProductCategoryForm ProdCategForm = new ProductCategoryForm();
             ProdCategForm.ShowDialog();
+        }
+
+        private void WriteOffButt_Click(object sender, EventArgs e)
+        {
+            WriteOffForm f = new WriteOffForm();
+            f.ShowDialog();
         }
     }
 }

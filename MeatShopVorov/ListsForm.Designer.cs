@@ -36,6 +36,7 @@ namespace MeatShopVorov
             this.SupplierButt = new System.Windows.Forms.Button();
             this.ProdCategButt = new System.Windows.Forms.Button();
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
+            this.WriteOffButt = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             this.SuspendLayout();
             // 
@@ -117,12 +118,27 @@ namespace MeatShopVorov
             this.pictureBox1.TabIndex = 3;
             this.pictureBox1.TabStop = false;
             // 
+            // WriteOffButt
+            // 
+            this.WriteOffButt.BackColor = System.Drawing.Color.DimGray;
+            this.WriteOffButt.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.WriteOffButt.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.WriteOffButt.ForeColor = System.Drawing.Color.White;
+            this.WriteOffButt.Location = new System.Drawing.Point(12, 197);
+            this.WriteOffButt.Name = "WriteOffButt";
+            this.WriteOffButt.Size = new System.Drawing.Size(180, 45);
+            this.WriteOffButt.TabIndex = 13;
+            this.WriteOffButt.Text = "Списание товаров";
+            this.WriteOffButt.UseVisualStyleBackColor = false;
+            this.WriteOffButt.Click += new System.EventHandler(this.WriteOffButt_Click);
+            // 
             // ListsForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.Black;
             this.ClientSize = new System.Drawing.Size(485, 374);
+            this.Controls.Add(this.WriteOffButt);
             this.Controls.Add(this.ProdCategButt);
             this.Controls.Add(this.SupplierButt);
             this.Controls.Add(this.ExitButt);
@@ -150,5 +166,6 @@ namespace MeatShopVorov
         private System.Windows.Forms.Button ExitButt;
         private System.Windows.Forms.Button SupplierButt;
         private System.Windows.Forms.Button ProdCategButt;
+        private System.Windows.Forms.Button WriteOffButt;
     }
 }
