@@ -140,21 +140,18 @@ namespace MeatShopVorov
 
         private void LogButton_Click(object sender, EventArgs e)
         {
-            // 1. Если капча уже показывается — проверяем ТОЛЬКО её
             if (captchaVisible && CapchaBox.Text.Trim().ToUpper() != captcha)
             {
-                MessageBox.Show("Неверная капча", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Неверная капча", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 CapchaBox.Clear();
                 NewCaptcha();
-                LockInputs(10);   // блокировка только за неверную капчу
+                LockInputs(10);
                 return;
             }
 
             string login = LogBox.Text.Trim();
             string password = PassBox.Text;
 
-            // 2. Тестовый пользователь
             if (login == "Test" && password == "Test")
             {
                 BaseConfig.Reset();
@@ -168,56 +165,42 @@ namespace MeatShopVorov
                 return;
             }
 
-            // 3. Проверка через БД
-            int userId = 0;
-            int roleId = 0;
-            string roleName = null;
-            string fio = "";
+            string hashedPassword = PasswordHelper.HashPassword(password);
 
+            // 3. Проверка через БД
             try
             {
                 using (var conn = Db.GetConnection())
                 using (var cmd = new MySqlCommand(
                     @"SELECT u.UserID,
-                             CONCAT(u.UserSurname,' ',u.UserName,' ',u.UserPatronymic) AS FIO,
-                             u.UserRole, r.RoleName
-                      FROM `User` u
-                      JOIN `Role` r ON u.UserRole = r.RoleID
-                      WHERE u.UserLogin = @login AND u.UserPassword = @pwd", conn))
+                     CONCAT(u.UserSurname,' ',u.UserName,' ',u.UserPatronymic) AS FIO,
+                     u.UserRole, r.RoleName
+              FROM `User` u
+              JOIN `Role` r ON u.UserRole = r.RoleID
+              WHERE u.UserLogin = @login AND u.UserPassword = @pwd", conn))
                 {
                     cmd.Parameters.AddWithValue("@login", login);
-                    cmd.Parameters.AddWithValue("@pwd", password);
+                    cmd.Parameters.AddWithValue("@pwd", hashedPassword);
 
                     using (var rdr = cmd.ExecuteReader())
                     {
                         if (rdr.Read())
                         {
-                            userId = rdr.GetInt32(0);
-                            fio = rdr.GetString(1);
-                            roleId = rdr.GetInt32(2);
-                            roleName = rdr.GetString(3);
+                            BaseConfig.Reset();
+                            BaseConfig.UserID = rdr.GetInt32(0);
+                            BaseConfig.UserFIO = rdr.GetString(1);
+                            BaseConfig.UserRole = rdr.GetInt32(2);
+                            BaseConfig.UserRoleName = rdr.GetString(3);
+                            BaseConfig.UserLogin = login;
+
+                            SetFlagsByRole(BaseConfig.UserRoleName);
+                            OpenMain();
+                            return;
                         }
                     }
                 }
-            }
-            catch (MySqlException ex)
-            {
-                MessageBox.Show("Ошибка БД: " + ex.Message, "Ошибка",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Ошибка: " + ex.Message, "Ошибка",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
 
-            // 4. Неверный логин/пароль — показать капчу, БЕЗ блокировки
-            if (roleName == null)
-            {
-                MessageBox.Show("Неверный логин или пароль", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Неверный логин или пароль", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
                 if (!captchaVisible)
                     ShowCaptcha();
@@ -226,20 +209,24 @@ namespace MeatShopVorov
                     CapchaBox.Clear();
                     NewCaptcha();
                 }
-
-                return;
             }
+            catch (MySqlException ex)
+            {
+                MessageBox.Show("Не удалось подключиться к базе данных.\nПроверьте настройки подключения.",
+                    "Ошибка подключения", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
-            // 5. Успех
-            BaseConfig.Reset();
-            BaseConfig.UserID = userId;
-            BaseConfig.UserRole = roleId;
-            BaseConfig.UserRoleName = roleName;
-            BaseConfig.UserFIO = fio;
-            BaseConfig.UserLogin = login;
-
-            SetFlagsByRole(roleName);
-            OpenMain();
+                using (var reconForm = new ReconnForm())
+                {
+                    if (reconForm.ShowDialog() == DialogResult.OK)
+                    {
+                        MessageBox.Show("Настройки сохранены. Попробуйте войти снова.", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void SetFlagsByRole(string roleName)
