@@ -133,7 +133,7 @@ namespace MeatShopVorov
             this.OrderButt.TabIndex = 9;
             this.OrderButt.Text = "Заказы";
             this.OrderButt.UseVisualStyleBackColor = false;
-            this.OrderButt.Click += new System.EventHandler(this.Order_Click);
+            this.OrderButt.Click += new System.EventHandler(this.OrderButt_Click);
             // 
             // SpecButt
             // 
@@ -197,7 +197,6 @@ namespace MeatShopVorov
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Меню / HumaMeat\'a";
-            this.Activated += new System.EventHandler(this.MainForm_Activated);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
