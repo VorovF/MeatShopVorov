@@ -21,21 +21,58 @@ namespace MeatShopVorov
 
         private void MainForm_Load(object sender, EventArgs e)
         {
-            this.Text = $"Мясной магазин — {BaseConfig.UserFIO} ({BaseConfig.UserRoleName})";
             ApplyPermissions();
 
-            // Настройка таймера бездействия (30 секунд)
             idleTimer = new System.Windows.Forms.Timer();
             idleTimer.Interval = 30000; // 30 000 мс = 30 секунд
             idleTimer.Tick += IdleTimer_Tick;
 
-            // Подписываемся на события активности пользователя на этой форме
             this.MouseMove += ResetIdleTimer;
             this.KeyDown += ResetIdleTimer;
             this.MouseClick += ResetIdleTimer;
 
-            // Запускаем таймер
             idleTimer.Start();
+        }
+
+        // ---------------- Разграничение прав ----------------
+
+        private void ApplyPermissions()
+        {
+            ListsButt.Visible = true;
+            OrderButt.Visible = true;
+            ClientButt.Visible = true;
+            ProductButt.Visible = true;
+            SpecButt.Visible = true;
+            UsersButt.Visible = true;
+            CreateReportButt.Visible = true;
+
+
+            if (LoginForm.k == true)
+            {
+                SpecButt.Visible = false;
+                UsersButt.Visible = false;
+                ListsButt.Visible = false;
+                CreateReportButt.Visible = false;
+            }
+
+            // Товаровед (p = true)
+            if (LoginForm.p == true)
+            {
+                SpecButt.Visible = false;
+                UsersButt.Visible = false;
+                OrderButt.Visible = false;
+                ClientButt.Visible = false;
+                ProductButt.Visible = false;
+            }
+
+            if (LoginForm.l == true)
+            {
+                OrderButt.Visible = false;
+                ListsButt.Visible = false;
+                ClientButt.Visible = false;
+                ProductButt.Visible = false;
+                CreateReportButt.Visible = false;
+            }
         }
 
         // ---------------- Таймер бездействия ----------------
@@ -59,63 +96,22 @@ namespace MeatShopVorov
             MessageBox.Show("Сеанс завершен из-за бездействия (30 секунд).",
                 "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            // Очищаем данные пользователя
             BaseConfig.Reset();
             LoginForm.l = false;
             LoginForm.k = false;
             LoginForm.p = false;
 
-            // Закрываем главную форму (возврат на LoginForm)
             this.Close();
-        }
-
-        // ---------------- Права доступа ----------------
-
-        private void ApplyPermissions()
-        {
-            // Сначала показываем всё (базовое состояние)
-            ListsButt.Visible = true;
-            OrderButt.Visible = true;
-            ClientButt.Visible = true;
-            ProductButt.Visible = true;
-            SpecButt.Visible = true;
-            UsersButt.Visible = true;
-            CreateReportButt.Visible = true;
-
-            // Применяем ограничения по флагам из LoginForm
-            if (LoginForm.l == true)
-            {
-                ListsButt.Visible = false;
-                OrderButt.Visible = false;
-                ClientButt.Visible = false;
-                ProductButt.Visible = false;
-                CreateReportButt.Visible = false;
-            }
-            if (LoginForm.k == true)
-            {
-                SpecButt.Visible = false;
-                UsersButt.Visible = false;
-                ListsButt.Visible = false;
-                CreateReportButt.Visible = false;
-            }
-            if (LoginForm.p == true)
-            {
-                SpecButt.Visible = false;
-                UsersButt.Visible = false;
-                OrderButt.Visible = false;
-                ClientButt.Visible = false;
-                ProductButt.Visible = false;
-            }
         }
 
         // ---------------- Навигация (Кнопки меню) ----------------
 
         private void ListsButt_Click(object sender, EventArgs e)
         {
-            idleTimer.Stop(); // Останавливаем таймер на время работы с формой
+            idleTimer.Stop();
             var f = new ListsForm();
             f.ShowDialog();
-            idleTimer.Start(); // Возобновляем после закрытия
+            idleTimer.Start();
         }
 
         private void OrderButt_Click(object sender, EventArgs e)
@@ -168,11 +164,11 @@ namespace MeatShopVorov
 
         private void CreateReportButt_Click(object sender, EventArgs e)
         {
-            idleTimer.Stop(); // Остановили таймер на время работы с диалогами
+            idleTimer.Stop();
 
-            // 1. Выбор формата
             string format = null;
 
+            // Диалог выбора формата
             using (var choice = new Form())
             {
                 choice.Text = "Формат отчёта";
@@ -200,11 +196,10 @@ namespace MeatShopVorov
 
             if (format == null)
             {
-                idleTimer.Start(); // Если отменили — возвращаем таймер
+                idleTimer.Start();
                 return;
             }
 
-            // 2. Выбор пути
             using (var sfd = new SaveFileDialog())
             {
                 if (format == "word")
@@ -239,7 +234,7 @@ namespace MeatShopVorov
                 }
             }
 
-            idleTimer.Start(); // Запускаем таймер обратно после завершения
+            idleTimer.Start();
         }
 
         // ---------------- Логика генерации Word ----------------

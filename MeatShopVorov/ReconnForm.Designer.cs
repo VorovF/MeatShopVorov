@@ -158,7 +158,7 @@ namespace MeatShopVorov
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "ReconnForm";
-            this.Text = "ReconnForm";
+            this.Text = "Форма восстановления";
             this.Load += new System.EventHandler(this.ReconnForm_Load);
             this.ResumeLayout(false);
             this.PerformLayout();

@@ -200,6 +200,9 @@
     <Compile Include="ReconnForm.Designer.cs">
       <DependentUpon>ReconnForm.cs</DependentUpon>
     </Compile>
+    <EmbeddedResource Include="ListsForms\WriteOffForm.resx">
+      <DependentUpon>WriteOffForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="MainForms\AddUserForm.resx">
       <DependentUpon>AddUserForm.cs</DependentUpon>
     </EmbeddedResource>

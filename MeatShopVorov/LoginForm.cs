@@ -270,11 +270,11 @@ namespace MeatShopVorov
             l = k = p = false;
             switch (roleName)
             {
-                case "Администратор": l = false; k = false; p = false; break;
+                case "Администратор": l = true; k = false; p = false; break;
                 case "Менеджер": l = false; k = true; p = false; break;
                 case "Товаровед": l = false; k = false; p = true; break;
-                case "Тест": l = false; k = false; p = false; break;
-                default: l = false; k = false; p = false; break;
+                case "Тест": l = false; k = false; p = true; break;
+                default: l = false; k = false; p = true; break;
             }
         }
 
