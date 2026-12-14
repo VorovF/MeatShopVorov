@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Data;
+using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 using MySql.Data.MySqlClient;
 
@@ -38,9 +40,10 @@ namespace MeatShopVorov
 
             LoadProducts();
             LoadItems();
+            ClearProductCard();
         }
 
-        // ---------------- Загрузка товаров ----------------
+        // ---------------- Загрузка товаров в ComboBox ----------------
 
         private void LoadProducts()
         {
@@ -69,7 +72,7 @@ namespace MeatShopVorov
             }
         }
 
-        // ---------------- Загрузка позиций (полный DataTable) ----------------
+        // ---------------- Загрузка позиций заказа ----------------
 
         private void LoadItems()
         {
@@ -94,7 +97,6 @@ namespace MeatShopVorov
                     }
                 }
 
-                // Пересчитываем страницы
                 totalPages = Math.Max(1, (int)Math.Ceiling(items.Rows.Count / (double)pageSize));
                 if (currentPage > totalPages) currentPage = totalPages;
                 if (currentPage < 1) currentPage = 1;
@@ -108,7 +110,7 @@ namespace MeatShopVorov
             }
         }
 
-        // ---------------- Пагинация: вывод текущей страницы ----------------
+        // ---------------- Пагинация ----------------
 
         private void ApplyPagination()
         {
@@ -167,8 +169,6 @@ namespace MeatShopVorov
                 dataGridView1.Columns[name].HeaderText = header;
         }
 
-        // ---------------- Кнопки навигации ----------------
-
         private void PrevPageButt_Click(object sender, EventArgs e)
         {
             if (currentPage > 1)
@@ -187,7 +187,78 @@ namespace MeatShopVorov
             }
         }
 
-        // ---------------- Автозаполнение по клику ----------------
+        // ---------------- Выбор товара и заполнение карточки ----------------
+
+        private void ProductcomboBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (ProductcomboBox.SelectedItem == null || !(ProductcomboBox.SelectedItem is DataRowView))
+            {
+                ClearProductCard();
+                return;
+            }
+
+            try
+            {
+                DataRowView row = (DataRowView)ProductcomboBox.SelectedItem;
+                int productId = Convert.ToInt32(row["ProductID"]);
+
+                using (var conn = Db.GetConnection())
+                using (var cmd = new MySqlCommand(
+                    @"SELECT p.ProductName, p.ProductCost, p.ProductPhoto,
+                             m.ManufacturerName, t.TitleDiscount
+                      FROM `Product` p
+                      LEFT JOIN `Manufacturer` m ON p.ProductManufacturer = m.ManufacturerID
+                      LEFT JOIN `Title` t ON (SELECT ClientTitle FROM `Client` c
+                                              JOIN `Order` o ON o.OrderClient = c.ClientID
+                                              WHERE o.OrderID = @orderId) = t.TitleID
+                      WHERE p.ProductID = @id", conn))
+                {
+                    cmd.Parameters.AddWithValue("@id", productId);
+                    cmd.Parameters.AddWithValue("@orderId", orderId);
+
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        if (rdr.Read())
+                        {
+                            NameLabel.Text = rdr["ProductName"].ToString();
+                            DescLabel.Text = "Мясная продукция";
+                            ManufacturerLabel.Text = "Производитель: " + rdr["ManufacturerName"].ToString();
+
+                            decimal price = Convert.ToDecimal(rdr["ProductCost"]);
+                            PriceLabel.Text = $"Цена: {price:N2} руб.";
+                            PricetextBox.Text = price.ToString("0.00");
+
+                            decimal disc = rdr["TitleDiscount"] != DBNull.Value ? Convert.ToDecimal(rdr["TitleDiscount"]) : 0;
+                            if (disc > 0)
+                            {
+                                DiscountLabel.Text = $"{disc}%\nскидка";
+                                DiscountLabel.ForeColor = Color.Red;
+                            }
+                            else
+                            {
+                                DiscountLabel.Text = "Без\nскидки";
+                                DiscountLabel.ForeColor = Color.Gray;
+                            }
+
+                            string photo = rdr["ProductPhoto"].ToString();
+                            string imagesFolder = Path.Combine(Application.StartupPath, "Images");
+                            string fullPath = Path.Combine(imagesFolder, photo);
+
+                            if (!string.IsNullOrEmpty(photo) && File.Exists(fullPath))
+                                picImage.Image = Image.FromFile(fullPath);
+                            else
+                                picImage.Image = null;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка загрузки карточки товара: " + ex.Message);
+            }
+        }
+
+        // ---------------- Автозаполнение по клику в таблице ----------------
 
         private void dataGridView1_SelectionChanged(object sender, EventArgs e)
         {
@@ -210,48 +281,33 @@ namespace MeatShopVorov
             PricetextBox.Text = row.Cells["OrderItemPrice"].Value?.ToString() ?? "";
         }
 
-        // ---------------- Выбор товара → цена ----------------
-
-        private void ProductcomboBox_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (ProductcomboBox.SelectedItem is DataRowView drv)
-            {
-                var cost = drv["ProductCost"];
-                if (cost != null && cost != DBNull.Value)
-                    PricetextBox.Text = Convert.ToDecimal(cost).ToString("0.00");
-            }
-        }
-
-        // ---------------- Addbutt: списание со склада ----------------
+        // ---------------- Добавление позиции (со списанием) ----------------
 
         private void Addbutt_Click(object sender, EventArgs e)
         {
-            if (ProductcomboBox.SelectedValue == null)
+            if (ProductcomboBox.SelectedItem == null || !(ProductcomboBox.SelectedItem is DataRowView))
             {
-                MessageBox.Show("Выберите товар", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Выберите товар", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (!decimal.TryParse(PricetextBox.Text, out decimal price) || price < 0)
             {
-                MessageBox.Show("Некорректная цена", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Некорректная цена", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (!int.TryParse(QuantitytextBox.Text, out int qty) || qty <= 0)
             {
-                MessageBox.Show("Некорректное количество (больше 0)", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Некорректное количество (больше 0)", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            int productId = Convert.ToInt32(ProductcomboBox.SelectedValue);
+            DataRowView row = (DataRowView)ProductcomboBox.SelectedItem;
+            int productId = Convert.ToInt32(row["ProductID"]);
 
             try
             {
                 using (var conn = Db.GetConnection())
                 {
-                    // 1. Проверяем, сколько товара на складе
                     int stockQty = 0;
                     using (var stockCmd = new MySqlCommand("SELECT ProductQuantityInStock FROM `Product` WHERE ProductID = @id", conn))
                     {
@@ -316,7 +372,6 @@ namespace MeatShopVorov
                         }
                     }
 
-                    // 3. СПИСАНИЕ СО СКЛАДА (уменьшаем остаток)
                     using (var stockUpdate = new MySqlCommand(
                         "UPDATE `Product` SET ProductQuantityInStock = ProductQuantityInStock - @qty WHERE ProductID = @id", conn))
                     {
@@ -328,8 +383,7 @@ namespace MeatShopVorov
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка добавления позиции: " + ex.Message,
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка добавления позиции: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -339,28 +393,27 @@ namespace MeatShopVorov
             LoadProducts();
         }
 
-        // ---------------- SaveButt: корректировка остатков ----------------
+        // ---------------- Изменение позиции ----------------
 
         private void SaveButt_Click(object sender, EventArgs e)
         {
             if (selectedItemId == 0)
             {
-                MessageBox.Show("Выберите позицию в таблице для изменения",
-                    "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Выберите позицию в таблице для изменения", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            if (ProductcomboBox.SelectedValue == null) return;
+            if (ProductcomboBox.SelectedItem == null || !(ProductcomboBox.SelectedItem is DataRowView)) return;
             if (!decimal.TryParse(PricetextBox.Text, out decimal price) || price < 0) return;
             if (!int.TryParse(QuantitytextBox.Text, out int qty) || qty <= 0) return;
 
-            int productId = Convert.ToInt32(ProductcomboBox.SelectedValue);
+            DataRowView row = (DataRowView)ProductcomboBox.SelectedItem;
+            int productId = Convert.ToInt32(row["ProductID"]);
 
             try
             {
                 using (var conn = Db.GetConnection())
                 {
-                    // 1. Получаем старое количество в заказе и остаток на складе
                     int oldQty = 0;
                     using (var getOld = new MySqlCommand("SELECT OrderItemQuantity FROM `OrderItem` WHERE OrderItemID = @id", conn))
                     {
@@ -383,7 +436,6 @@ namespace MeatShopVorov
                         return;
                     }
 
-                    // 2. Обновляем позицию в заказе
                     using (var cmd = new MySqlCommand(
                         @"UPDATE `OrderItem` SET
                             OrderProduct = @product,
@@ -399,7 +451,6 @@ namespace MeatShopVorov
                         cmd.ExecuteNonQuery();
                     }
 
-                    // 3. Корректируем склад на разницу (diff)
                     if (diff != 0)
                     {
                         using (var stockUpdate = new MySqlCommand(
@@ -414,8 +465,7 @@ namespace MeatShopVorov
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка сохранения: " + ex.Message,
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка сохранения: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -425,26 +475,23 @@ namespace MeatShopVorov
             LoadProducts();
         }
 
-        // ---------------- Delbutt: возврат на склад ----------------
+        // ---------------- Удаление позиции ----------------
 
         private void Delbutt_Click(object sender, EventArgs e)
         {
             if (selectedItemId == 0)
             {
-                MessageBox.Show("Выберите позицию для удаления", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Выберите позицию для удаления", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            var result = MessageBox.Show("Удалить выбранную позицию?",
-                "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            var result = MessageBox.Show("Удалить выбранную позицию?", "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (result != DialogResult.Yes) return;
 
             try
             {
                 using (var conn = Db.GetConnection())
                 {
-                    // 1. Получаем ID товара и его количество перед удалением
                     int productId = 0;
                     int qtyToReturn = 0;
 
@@ -461,14 +508,12 @@ namespace MeatShopVorov
                         }
                     }
 
-                    // 2. Удаляем из заказа
                     using (var cmd = new MySqlCommand("DELETE FROM `OrderItem` WHERE OrderItemID = @id", conn))
                     {
                         cmd.Parameters.AddWithValue("@id", selectedItemId);
                         cmd.ExecuteNonQuery();
                     }
 
-                    // 3. ВОЗВРАЩАЕМ НА СКЛАД
                     if (productId > 0 && qtyToReturn > 0)
                     {
                         using (var stockReturn = new MySqlCommand(
@@ -483,8 +528,7 @@ namespace MeatShopVorov
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка удаления: " + ex.Message,
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка удаления: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -542,12 +586,21 @@ namespace MeatShopVorov
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка пересчёта суммы заказа: " + ex.Message,
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка пересчёта суммы заказа: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         // ---------------- Прочее ----------------
+
+        private void ClearProductCard()
+        {
+            NameLabel.Text = "";
+            DescLabel.Text = "";
+            ManufacturerLabel.Text = "";
+            PriceLabel.Text = "";
+            DiscountLabel.Text = "";
+            picImage.Image = null;
+        }
 
         private void ClearInput()
         {
@@ -555,6 +608,9 @@ namespace MeatShopVorov
             ProductcomboBox.SelectedIndex = -1;
             PricetextBox.Clear();
             QuantitytextBox.Clear();
+
+            ClearProductCard();
+
             dataGridView1.ClearSelection();
             dataGridView1.CurrentCell = null;
             ProductcomboBox.Focus();
@@ -569,6 +625,5 @@ namespace MeatShopVorov
         private void PricetextBox_TextChanged(object sender, EventArgs e) { }
         private void QuantitytextBox_TextChanged(object sender, EventArgs e) { }
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
-
     }
 }

@@ -44,7 +44,16 @@ namespace MeatShopVorov
             this.NextPageButt = new System.Windows.Forms.Button();
             this.PrevPageButt = new System.Windows.Forms.Button();
             this.PageLabel = new System.Windows.Forms.Label();
+            this.GroupBoxProuduct = new System.Windows.Forms.GroupBox();
+            this.DiscountLabel = new System.Windows.Forms.Label();
+            this.PriceLabel = new System.Windows.Forms.Label();
+            this.ManufacturerLabel = new System.Windows.Forms.Label();
+            this.NameLabel = new System.Windows.Forms.Label();
+            this.DescLabel = new System.Windows.Forms.Label();
+            this.picImage = new System.Windows.Forms.PictureBox();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
+            this.GroupBoxProuduct.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picImage)).BeginInit();
             this.SuspendLayout();
             // 
             // ExitButt
@@ -64,7 +73,7 @@ namespace MeatShopVorov
             // dataGridView1
             // 
             this.dataGridView1.AllowUserToDeleteRows = false;
-            this.dataGridView1.BackgroundColor = System.Drawing.Color.White;
+            this.dataGridView1.BackgroundColor = System.Drawing.Color.Black;
             this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dataGridView1.GridColor = System.Drawing.Color.DarkGray;
             this.dataGridView1.Location = new System.Drawing.Point(0, 53);
@@ -177,6 +186,7 @@ namespace MeatShopVorov
             // NextPageButt
             // 
             this.NextPageButt.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.NextPageButt.ForeColor = System.Drawing.Color.White;
             this.NextPageButt.Location = new System.Drawing.Point(12, 12);
             this.NextPageButt.Name = "NextPageButt";
             this.NextPageButt.Size = new System.Drawing.Size(78, 35);
@@ -188,6 +198,7 @@ namespace MeatShopVorov
             // PrevPageButt
             // 
             this.PrevPageButt.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.PrevPageButt.ForeColor = System.Drawing.Color.White;
             this.PrevPageButt.Location = new System.Drawing.Point(96, 12);
             this.PrevPageButt.Name = "PrevPageButt";
             this.PrevPageButt.Size = new System.Drawing.Size(92, 35);
@@ -207,12 +218,87 @@ namespace MeatShopVorov
             this.PageLabel.TabIndex = 58;
             this.PageLabel.Text = "Страница 1 из 3";
             // 
+            // GroupBoxProuduct
+            // 
+            this.GroupBoxProuduct.Controls.Add(this.DiscountLabel);
+            this.GroupBoxProuduct.Controls.Add(this.PriceLabel);
+            this.GroupBoxProuduct.Controls.Add(this.ManufacturerLabel);
+            this.GroupBoxProuduct.Controls.Add(this.NameLabel);
+            this.GroupBoxProuduct.Controls.Add(this.DescLabel);
+            this.GroupBoxProuduct.Controls.Add(this.picImage);
+            this.GroupBoxProuduct.Location = new System.Drawing.Point(0, 186);
+            this.GroupBoxProuduct.Name = "GroupBoxProuduct";
+            this.GroupBoxProuduct.Size = new System.Drawing.Size(879, 156);
+            this.GroupBoxProuduct.TabIndex = 59;
+            this.GroupBoxProuduct.TabStop = false;
+            this.GroupBoxProuduct.Text = "Выбранный товар";
+            // 
+            // DiscountLabel
+            // 
+            this.DiscountLabel.AutoSize = true;
+            this.DiscountLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F);
+            this.DiscountLabel.Location = new System.Drawing.Point(491, 31);
+            this.DiscountLabel.Name = "DiscountLabel";
+            this.DiscountLabel.Size = new System.Drawing.Size(83, 24);
+            this.DiscountLabel.TabIndex = 11;
+            this.DiscountLabel.Text = "Discount";
+            // 
+            // PriceLabel
+            // 
+            this.PriceLabel.AutoSize = true;
+            this.PriceLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F);
+            this.PriceLabel.Location = new System.Drawing.Point(173, 103);
+            this.PriceLabel.Name = "PriceLabel";
+            this.PriceLabel.Size = new System.Drawing.Size(53, 24);
+            this.PriceLabel.TabIndex = 10;
+            this.PriceLabel.Text = "Price";
+            // 
+            // ManufacturerLabel
+            // 
+            this.ManufacturerLabel.AutoSize = true;
+            this.ManufacturerLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F);
+            this.ManufacturerLabel.Location = new System.Drawing.Point(173, 79);
+            this.ManufacturerLabel.Name = "ManufacturerLabel";
+            this.ManufacturerLabel.Size = new System.Drawing.Size(86, 24);
+            this.ManufacturerLabel.TabIndex = 9;
+            this.ManufacturerLabel.Text = "Manufact";
+            // 
+            // NameLabel
+            // 
+            this.NameLabel.AutoSize = true;
+            this.NameLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F);
+            this.NameLabel.Location = new System.Drawing.Point(173, 31);
+            this.NameLabel.Name = "NameLabel";
+            this.NameLabel.Size = new System.Drawing.Size(61, 24);
+            this.NameLabel.TabIndex = 8;
+            this.NameLabel.Text = "Name";
+            // 
+            // DescLabel
+            // 
+            this.DescLabel.AutoSize = true;
+            this.DescLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F);
+            this.DescLabel.Location = new System.Drawing.Point(173, 55);
+            this.DescLabel.Name = "DescLabel";
+            this.DescLabel.Size = new System.Drawing.Size(53, 24);
+            this.DescLabel.TabIndex = 7;
+            this.DescLabel.Text = "Desc";
+            // 
+            // picImage
+            // 
+            this.picImage.Location = new System.Drawing.Point(19, 19);
+            this.picImage.Name = "picImage";
+            this.picImage.Size = new System.Drawing.Size(120, 120);
+            this.picImage.SizeMode = System.Windows.Forms.PictureBoxSizeMode.StretchImage;
+            this.picImage.TabIndex = 6;
+            this.picImage.TabStop = false;
+            // 
             // OrderItemForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.Black;
             this.ClientSize = new System.Drawing.Size(879, 450);
+            this.Controls.Add(this.GroupBoxProuduct);
             this.Controls.Add(this.PageLabel);
             this.Controls.Add(this.PrevPageButt);
             this.Controls.Add(this.NextPageButt);
@@ -227,7 +313,7 @@ namespace MeatShopVorov
             this.Controls.Add(this.label1);
             this.Controls.Add(this.dataGridView1);
             this.Controls.Add(this.ExitButt);
-            this.ForeColor = System.Drawing.Color.Black;
+            this.ForeColor = System.Drawing.Color.White;
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.Fixed3D;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;
@@ -236,6 +322,9 @@ namespace MeatShopVorov
             this.Text = "Состав заказа";
             this.Load += new System.EventHandler(this.OrderItemForm_Load);
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
+            this.GroupBoxProuduct.ResumeLayout(false);
+            this.GroupBoxProuduct.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picImage)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -257,5 +346,12 @@ namespace MeatShopVorov
         private System.Windows.Forms.Button NextPageButt;
         private System.Windows.Forms.Button PrevPageButt;
         private System.Windows.Forms.Label PageLabel;
+        private System.Windows.Forms.GroupBox GroupBoxProuduct;
+        private System.Windows.Forms.Label DiscountLabel;
+        private System.Windows.Forms.Label PriceLabel;
+        private System.Windows.Forms.Label ManufacturerLabel;
+        private System.Windows.Forms.Label NameLabel;
+        private System.Windows.Forms.Label DescLabel;
+        private System.Windows.Forms.PictureBox picImage;
     }
 }
