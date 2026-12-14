@@ -36,10 +36,12 @@ namespace MeatShopVorov
             lockTimer.Interval = 1000;
             lockTimer.Tick += LockTimer_Tick;
 
+            // Фильтрация ввода (только английские буквы и символы)
             LoginComboBox.KeyPress += Input_KeyPress;
             PassBox.KeyPress += Input_KeyPress;
             PassBox.TextChanged += Input_TextChanged;
 
+            // Загружаем список логинов в ComboBox
             LoadLogins();
         }
 
@@ -60,6 +62,7 @@ namespace MeatShopVorov
                     }
                 }
 
+                // Добавляем тестового пользователя
                 if (!LoginComboBox.Items.Contains("Test"))
                     LoginComboBox.Items.Add("Test");
 
@@ -67,12 +70,16 @@ namespace MeatShopVorov
             }
             catch
             {
+                // Если БД недоступна, просто не загружаем список
             }
         }
+
+        // ---------------- Фильтрация ввода ----------------
 
         private void Input_KeyPress(object sender, KeyPressEventArgs e)
         {
             if (char.IsControl(e.KeyChar)) return;
+            // Разрешаем только ASCII 33-126 (без пробела)
             if (e.KeyChar < 33 || e.KeyChar > 126)
                 e.Handled = true;
         }
@@ -102,7 +109,7 @@ namespace MeatShopVorov
             return sb.ToString();
         }
 
-        // ---------------- Капча ----------------
+        // ---------------- Капча с шумом ----------------
 
         private void NewCaptcha()
         {
@@ -111,12 +118,61 @@ namespace MeatShopVorov
             for (int i = 0; i < 4; i++)
                 captcha += chars[rnd.Next(chars.Length)];
 
-            Bitmap bmp = new Bitmap(CapchaPictureBox.Width, CapchaPictureBox.Height);
+            int width = CapchaPictureBox.Width > 0 ? CapchaPictureBox.Width : 150;
+            int height = CapchaPictureBox.Height > 0 ? CapchaPictureBox.Height : 50;
+
+            Bitmap bmp = new Bitmap(width, height);
             using (Graphics g = Graphics.FromImage(bmp))
             {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 g.Clear(Color.White);
-                g.DrawString(captcha, new Font("Arial", 20, FontStyle.Bold),
-                    Brushes.Black, 5, 5);
+
+                // 1. Шумовые линии
+                for (int i = 0; i < 8; i++)
+                {
+                    Color lineColor = Color.FromArgb(
+                        rnd.Next(100, 200),
+                        rnd.Next(100, 200),
+                        rnd.Next(100, 200));
+                    using (Pen pen = new Pen(lineColor, rnd.Next(1, 3)))
+                    {
+                        g.DrawLine(pen,
+                            rnd.Next(width), rnd.Next(height),
+                            rnd.Next(width), rnd.Next(height));
+                    }
+                }
+
+                // 2. Шумовые точки
+                for (int i = 0; i < 80; i++)
+                {
+                    bmp.SetPixel(rnd.Next(width), rnd.Next(height),
+                        Color.FromArgb(rnd.Next(0, 255), rnd.Next(0, 255), rnd.Next(0, 255)));
+                }
+
+                // 3. Символы с наклоном
+                using (Font font = new Font("Arial", 20, FontStyle.Bold | FontStyle.Italic))
+                {
+                    for (int i = 0; i < captcha.Length; i++)
+                    {
+                        float angle = rnd.Next(-25, 25);
+                        g.TranslateTransform(
+                            10 + i * (width - 20) / captcha.Length + 10,
+                            25 + rnd.Next(-5, 5));
+                        g.RotateTransform(angle);
+
+                        Color charColor = Color.FromArgb(
+                            rnd.Next(0, 100),
+                            rnd.Next(0, 100),
+                            rnd.Next(0, 100));
+
+                        using (Brush brush = new SolidBrush(charColor))
+                        {
+                            g.DrawString(captcha[i].ToString(), font, brush, 0, 0);
+                        }
+
+                        g.ResetTransform();
+                    }
+                }
             }
             CapchaPictureBox.Image = bmp;
         }
@@ -131,6 +187,7 @@ namespace MeatShopVorov
             CapchaBox.Clear();
         }
 
+        // ---------------- Блокировка на 10 секунд ----------------
 
         private void LockInputs(int seconds)
         {
@@ -180,7 +237,7 @@ namespace MeatShopVorov
                 MessageBox.Show("Неверная капча", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 CapchaBox.Clear();
                 NewCaptcha();
-                LockInputs(10);
+                LockInputs(10); // Блокировка только за неверную капчу
                 return;
             }
 
@@ -201,6 +258,7 @@ namespace MeatShopVorov
                 return;
             }
 
+            // ХЕШИРУЕМ ПАРОЛЬ ПЕРЕД ПОИСКОМ
             string hashedPassword = PasswordHelper.HashPassword(password);
 
             // 3. Проверка через БД
@@ -222,6 +280,7 @@ namespace MeatShopVorov
                     {
                         if (rdr.Read())
                         {
+                            // Успех
                             BaseConfig.Reset();
                             BaseConfig.UserID = rdr.GetInt32(0);
                             BaseConfig.UserFIO = rdr.GetString(1);
@@ -236,6 +295,7 @@ namespace MeatShopVorov
                     }
                 }
 
+                // Если не нашли
                 MessageBox.Show("Неверный логин или пароль", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 if (!captchaVisible)
                     ShowCaptcha();
@@ -250,12 +310,13 @@ namespace MeatShopVorov
                 // 4. Ошибка подключения к БД
                 MessageBox.Show("Не удалось подключиться к БД.\nПроверьте настройки подключения.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
+                // Открываем форму перенастройки
                 using (var reconForm = new ReconnForm())
                 {
                     if (reconForm.ShowDialog() == DialogResult.OK)
                     {
                         MessageBox.Show("Настройки сохранены. Попробуйте войти снова.", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        LoadLogins();
+                        LoadLogins(); // Перезагружаем список логинов после смены БД
                     }
                 }
             }
@@ -270,11 +331,11 @@ namespace MeatShopVorov
             l = k = p = false;
             switch (roleName)
             {
-                case "Администратор": l = true; k = false; p = false; break;
+                case "Администратор": l = false; k = false; p = false; break;
                 case "Менеджер": l = false; k = true; p = false; break;
                 case "Товаровед": l = false; k = false; p = true; break;
-                case "Тест": l = false; k = false; p = true; break;
-                default: l = false; k = false; p = true; break;
+                case "Тест": l = false; k = false; p = false; break;
+                default: l = false; k = false; p = false; break;
             }
         }
 
@@ -283,6 +344,9 @@ namespace MeatShopVorov
             MainForm newForm = new MainForm();
             this.Hide();
             newForm.ShowDialog();
+
+            // Когда MainForm закрывается (например, по таймеру бездействия),
+            // снова показываем LoginForm и очищаем поля
             LoginComboBox.Text = "";
             PassBox.Clear();
             CapchaBox.Clear();
@@ -303,6 +367,7 @@ namespace MeatShopVorov
             if (captchaVisible) NewCaptcha();
         }
 
+        // Заглушки
         private void CapchaLabel_Click(object sender, EventArgs e) { }
         private void CapchaBox_TextChanged(object sender, EventArgs e) { }
         private void LoginComboBox_SelectedIndexChanged(object sender, EventArgs e) { }
